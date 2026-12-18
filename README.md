@@ -3,7 +3,7 @@
 A minimal project template built on TanStack Start.
 
 See the [wiki home](https://github.com/knthmn/web-app-template/wiki).
-For setup, go through [Getting Started](https://github.com/knthmn/web-app-template/wiki/Getting-started)
+To start a project from this template, follow [Instructions for using this template](https://github.com/knthmn/web-app-template/wiki/Instructions-for-using-this-template).
 
 ## Packages
 
@@ -56,11 +56,6 @@ For setup, go through [Getting Started](https://github.com/knthmn/web-app-templa
    ```
 
 The application can be accessed on <http://localhost:3000/>. Emails are sent to the Mailpit web interface on <http://localhost:8025/> with the default docker compose setup.
-
-### Creating a project from this template
-
-1. Copy the repository without its history.
-2. Delete `docs/conventions/` and this section. Keep the conventions line under Development, which links to this repository.
 
 ### Environment
 
