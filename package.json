@@ -1,0 +1,20 @@
+{
+  "name": "web-app-template",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "clean": "rm -rf node_modules packages/*/node_modules",
+    "dev-containers": "docker compose -f development/docker-compose.yaml up"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
+    "eslint-plugin-drizzle": "0.2.3",
+    "eslint-plugin-import-zod": "1.2.1",
+    "eslint-plugin-lingui": "0.17.1",
+    "eslint-plugin-playwright": "2.12.3",
+    "typescript": "7.0.2",
+    "vite-plus": "1.11.1"
+  },
+  "packageManager": "pnpm@12.10.1"
+}
