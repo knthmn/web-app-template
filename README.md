@@ -57,11 +57,18 @@ For setup, go through [Getting Started](https://github.com/knthmn/web-app-templa
 
 The application can be accessed on <http://localhost:3000/>. Emails are sent to the Mailpit web interface on <http://localhost:8025/> with the default docker compose setup.
 
+### Creating a project from this template
+
+1. Copy the repository without its history.
+2. Delete `docs/conventions/` and this section. Keep the conventions line under Development, which links to this repository.
+
 ### Environment
 
 `packages/web/.env.development` is committed so a new checkout runs without reconstructing its environment. It contains local-only defaults and must never hold production values or credentials for shared infrastructure.
 
 ## Development
+
+Code follows the [web-app-template conventions](https://github.com/knthmn/web-app-template/tree/dev/docs/conventions).
 
 ### Internationalization
 
