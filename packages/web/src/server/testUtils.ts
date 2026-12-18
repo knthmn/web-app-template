@@ -3,7 +3,6 @@ import { randomUUID } from "node:crypto";
 import type { AwilixContainer } from "awilix";
 import { asFunction, asValue, createContainer, InjectionMode } from "awilix";
 import { getTableName, sql } from "drizzle-orm";
-import { Pool } from "pg";
 import { pino } from "pino";
 import pinoPretty from "pino-pretty";
 import { afterAll, beforeAll, inject } from "vite-plus/test";
@@ -15,8 +14,12 @@ import { schema } from "@/server/database/schema";
 import { EmailAdapter } from "@/server/services/EmailAdapter";
 import { serviceRegistrations } from "@/server/services/registrations";
 import { S3StorageAdapter } from "@/server/services/S3StorageAdapter";
-import { s3Options as createS3Options } from "@/server/testContainers";
-import { ADMIN_DATABASE, TEMPLATE_DATABASE } from "@/server/testGlobalSetup";
+import {
+  s3Options as createS3Options,
+  dropDatabase,
+  recreateDatabase,
+  withDatabase,
+} from "@/server/testContainers";
 
 export function useTestDependencies() {
   let databaseName: string | undefined;
@@ -29,8 +32,12 @@ export function useTestDependencies() {
   beforeAll(async () => {
     const logger = pino({ level: "debug" }, pinoPretty());
 
-    databaseName = `test_${randomUUID().replaceAll("-", "")}`;
-    await cloneTemplateDatabase(databaseName);
+    databaseName = `${inject("templateDatabase")}_${randomUUID().replaceAll("-", "").slice(0, 16)}`;
+    await recreateDatabase(
+      inject("postgresAdminUrl"),
+      databaseName,
+      inject("templateDatabase"),
+    );
 
     database = getDatabase({ logger }, databaseUrl(databaseName));
     container = createContainer<Cradle>({
@@ -69,7 +76,7 @@ export function useTestDependencies() {
       await database?.$client.end();
     } finally {
       if (databaseName !== undefined) {
-        await dropDatabase(databaseName);
+        await dropDatabase(inject("postgresAdminUrl"), databaseName);
       }
     }
   });
@@ -90,37 +97,8 @@ export function useTestDependencies() {
   return { getContainer, nukeAppState };
 }
 
-async function cloneTemplateDatabase(databaseName: string): Promise<void> {
-  await withAdminConnection(async (admin) => {
-    await admin.query(
-      `CREATE DATABASE "${databaseName}" TEMPLATE "${TEMPLATE_DATABASE}"`,
-    );
-  });
-}
-
-async function dropDatabase(databaseName: string): Promise<void> {
-  await withAdminConnection(async (admin) => {
-    await admin.query(`DROP DATABASE IF EXISTS "${databaseName}" WITH (FORCE)`);
-  });
-}
-
-async function withAdminConnection(
-  run: (admin: Pool) => Promise<void>,
-): Promise<void> {
-  const admin = new Pool({ connectionString: databaseUrl(ADMIN_DATABASE) });
-
-  try {
-    await run(admin);
-  } finally {
-    await admin.end();
-  }
-}
-
 function databaseUrl(databaseName: string): string {
-  const url = new URL(inject("postgresUrl"));
-  url.pathname = `/${databaseName}`;
-
-  return url.toString();
+  return withDatabase(inject("postgresAdminUrl"), databaseName);
 }
 
 const SETUP_TIMEOUT_MS = 60_000;

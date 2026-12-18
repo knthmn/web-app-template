@@ -2,40 +2,36 @@ import type { TestProject } from "vite-plus/test/node";
 
 import {
   pushSchema,
-  s3Endpoint,
-  startPostgres,
-  startS3Mock,
+  startTestPostgres,
+  startTestS3,
+  testDatabaseBaseName,
 } from "@/server/testContainers";
 
 export default async function setup(project: TestProject) {
-  const postgresContainer = await startPostgres(TEMPLATE_DATABASE);
+  const postgres = await startTestPostgres(testDatabaseBaseName());
 
-  let s3Container;
+  let s3;
   try {
-    await pushSchema(postgresContainer.getConnectionUri());
-    s3Container = await startS3Mock();
+    await pushSchema(postgres.databaseUrl);
+    s3 = await startTestS3();
   } catch (error) {
-    await postgresContainer.stop().catch(() => undefined);
+    await postgres.stop().catch(() => undefined);
     throw error;
   }
 
-  const postgresUrl = new URL(postgresContainer.getConnectionUri());
-  postgresUrl.pathname = `/${ADMIN_DATABASE}`;
-
-  project.provide("postgresUrl", postgresUrl.toString());
-  project.provide("s3Url", s3Endpoint(s3Container));
+  project.provide("postgresAdminUrl", postgres.adminUrl);
+  project.provide("templateDatabase", postgres.databaseName);
+  project.provide("s3Url", s3.endpoint);
 
   return async () => {
-    await Promise.allSettled([postgresContainer.stop(), s3Container.stop()]);
+    await Promise.allSettled([postgres.stop(), s3.stop()]);
   };
 }
 
-export const TEMPLATE_DATABASE = "test_template";
-export const ADMIN_DATABASE = "postgres";
-
 declare module "vitest" {
   export interface ProvidedContext {
-    postgresUrl: string;
+    postgresAdminUrl: string;
+    templateDatabase: string;
     s3Url: string;
   }
 }

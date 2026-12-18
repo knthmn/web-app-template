@@ -6,16 +6,17 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 import { nanoid } from "nanoid";
-import type { StartedTestContainer } from "testcontainers";
 
 import {
-  mailpitUrls,
   pushSchema,
-  s3Endpoint,
   s3Options,
-  startMailpit,
-  startPostgres,
-  startS3Mock,
+  startTestMailpit,
+  startTestPostgres,
+  startTestS3,
+  testDatabaseBaseName,
+  type TestMailpit,
+  type TestPostgres,
+  type TestS3,
 } from "../src/server/testContainers.ts";
 import { SERVER_ENV_FILE, SERVER_PORT, SERVER_URL } from "./serverEnv.ts";
 
@@ -27,7 +28,7 @@ if (mode !== "dev" && mode !== "prod") {
 const packageDir = fileURLToPath(new URL("..", import.meta.url));
 const vp = `${packageDir}node_modules/.bin/vp`;
 
-const containerStarts: Promise<StartedTestContainer>[] = [];
+const serviceStarts: Promise<TestPostgres | TestMailpit | TestS3>[] = [];
 let server: ChildProcess | undefined;
 let stopping = false;
 
@@ -46,20 +47,19 @@ try {
     });
   }
 
-  const postgresStart = startPostgres("postgres");
-  const s3Start = startS3Mock();
-  const mailpitStart = startMailpit();
-  containerStarts.push(postgresStart, s3Start, mailpitStart);
-  const [postgres, s3, mailpit] = await Promise.all([
+  const postgresStart = startTestPostgres(`${testDatabaseBaseName()}_e2e`);
+  const s3Start = startTestS3();
+  const mailpitStart = startTestMailpit();
+  serviceStarts.push(postgresStart, s3Start, mailpitStart);
+  const [postgres, s3, mailpitUrl] = await Promise.all([
     postgresStart,
     s3Start,
     mailpitStart,
   ]);
 
-  const databaseUrl = postgres.getConnectionUri();
+  const databaseUrl = postgres.databaseUrl;
   await pushSchema(databaseUrl);
 
-  const mailpitUrl = mailpitUrls(mailpit);
   const env = {
     ...process.env,
     NODE_ENV: nodeEnv,
@@ -67,7 +67,7 @@ try {
     NITRO_PORT: String(SERVER_PORT),
     VITE_ORIGIN: SERVER_URL,
     DATABASE_URL: databaseUrl,
-    S3_OPTIONS: JSON.stringify(s3Options(s3Endpoint(s3))),
+    S3_OPTIONS: JSON.stringify(s3Options(s3.endpoint)),
     EMAIL_CONNECTION_URL: mailpitUrl.smtp,
     SYSTEM_EMAIL_FROM: "test@example.com",
     AUTH_SECRET: nanoid(32),
@@ -92,7 +92,7 @@ try {
   }
 } catch (error) {
   if (!stopping) {
-    await stopContainers();
+    await stopServices();
     throw error;
   }
 }
@@ -109,12 +109,12 @@ async function stop(exitCode: number) {
     server.kill("SIGTERM");
     await exited;
   }
-  await stopContainers();
+  await stopServices();
   process.exit(exitCode);
 }
 
-async function stopContainers() {
-  const started = await Promise.allSettled(containerStarts);
+async function stopServices() {
+  const started = await Promise.allSettled(serviceStarts);
   await Promise.allSettled(
     started
       .filter((result) => result.status === "fulfilled")

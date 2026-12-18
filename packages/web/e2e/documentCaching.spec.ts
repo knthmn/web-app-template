@@ -1,6 +1,7 @@
 import test, { type Page } from "@playwright/test";
 
 import { getOtpFromEmail } from "./helpers/mailpit";
+import { uniqueSuffix } from "./helpers/uniqueSuffix";
 import { waitForHydration } from "./helpers/waitForHydration";
 
 const expect = test.expect;
@@ -57,7 +58,7 @@ test.describe("Document cacheability", () => {
     const projectSlug = testInfo.project.name
       .toLowerCase()
       .replace(/\s+/g, "-");
-    const email = `document-${projectSlug}-${Date.now().toString()}@example.com`;
+    const email = `document-${projectSlug}-${uniqueSuffix()}@example.com`;
 
     await signIn(page, email);
     await expect(page.getByText(email)).toBeVisible();
