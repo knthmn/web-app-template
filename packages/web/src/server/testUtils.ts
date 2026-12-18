@@ -38,6 +38,7 @@ export function useTestDependencies() {
       strict: true,
     });
 
+    // Test-only auth secret, not a real credential.
     // bearer:disable javascript_lang_hardcoded_secret
     container.register({
       ...serviceRegistrations,

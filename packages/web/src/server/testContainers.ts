@@ -16,6 +16,7 @@ const MAILPIT_IMAGE = "axllent/mailpit:v1.31";
 const MAILPIT_WEB_PORT = 8025;
 const MAILPIT_SMTP_PORT = 1025;
 const DATABASE_USER = "postgres";
+// Password of a throwaway test container, not a real credential.
 // bearer:disable javascript_lang_hardcoded_secret
 const DATABASE_PASSWORD = "postgres";
 const CONTAINER_STARTUP_TIMEOUT_MS = 180_000;
