@@ -46,8 +46,7 @@ const envSchema = z.object({
     z
       .url({ protocol: /^ses$/ })
       .refine((value) => new URL(value).hostname.length > 0, {
-        message:
-          "SES URLs must include a region hostname, e.g. ses://us-east-1",
+        error: "SES URLs must include a region hostname, e.g. ses://us-east-1",
       }),
   ]),
   SYSTEM_EMAIL_FROM: z.string().refine(
@@ -59,7 +58,7 @@ const envSchema = z.object({
         : value;
       return address !== undefined && z.email().safeParse(address).success;
     },
-    { message: "Must be an email or 'Name <email>' address" },
+    { error: "Must be an email or 'Name <email>' address" },
   ),
   AUTH_SECRET: z.string().min(32),
   // Only test suites should ever turn this off.

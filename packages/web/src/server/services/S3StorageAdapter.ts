@@ -15,7 +15,7 @@ export class S3StorageAdapter {
   private readonly s3;
 
   constructor(
-    private deps: Cradle,
+    _deps: Cradle,
     private opts: {
       credentials?:
         | {
